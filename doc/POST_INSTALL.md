@@ -62,3 +62,22 @@ chat `+` menu -> **Integrations** -> Web Search.
 Do **not** set `WEBUI_AUTH_TRUSTED_EMAIL_HEADER` as a workaround: ssowat forwards Basic
 rather than a username header, and the setting turns Open WebUI away from its own login
 form, locking everyone out of a working instance.
+
+## Upgrading to 0.13.5 (from 0.12.x)
+
+0.13.5 converts chat history to per-message storage on first start. Upstream
+states old and new formats are incompatible and the conversion runs in
+resumable batches:
+
+1. **Back up the data dir first** (`/var/www/open-webui` venv aside, the
+   `DATA_DIR` from `.env` — usually `/var/www/open-webui/data` or wherever
+   `grep DATA_DIR /var/www/open-webui/.env` points). This is the only step
+   that cannot be undone by reinstalling the old version.
+2. `sudo yunohost app upgrade open-webui` — the first start runs the
+   migration and may exceed the 600 s readiness wait. The upgrade script
+   warns but does not roll back; if it times out, check
+   `journalctl -u open-webui` and simply restart the service — the migration
+   resumes where it stopped.
+3. After the upgrade, re-verify the three local fixes: web search toggle
+   (nginx ssowat fix — version-independent, should just work), a phone-photo
+   upload (nginx `client_max_body_size`), and login through SSO/LDAP.

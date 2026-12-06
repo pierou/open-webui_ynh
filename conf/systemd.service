@@ -15,10 +15,12 @@ ExecStart=__INSTALL_DIR__/venv/bin/open-webui serve --host 127.0.0.1 --port __PO
 StandardOutput=append:/var/log/__APP__/__APP__.log
 StandardError=inherit
 # 600s, matching the readiness wait in scripts/install and scripts/upgrade:
-# the first start after an upgrade runs the alembic migrations (0.11.3 ->
-# 0.12.3 adds 8 revisions) and may preload the RAG embedding model, which
-# can exceed 300s on a spinning disk. Type=simple would otherwise SIGTERM a
-# healthy-but-slow startup and the upgrade would report a failed service.
+# the first start after an upgrade runs the database migrations (0.12.3 ->
+# 0.13.5 converts chat history to per-message storage; upstream says it runs
+# in resumable batches, so a timeout here is recoverable by restarting the
+# service) and may preload the RAG embedding model, which can exceed 300s on
+# a spinning disk. Type=simple would otherwise SIGTERM a healthy-but-slow
+# startup and the upgrade would report a failed service.
 TimeoutStartSec=600
 
 ### Depending on specificities of your service/app, you may need to tweak these

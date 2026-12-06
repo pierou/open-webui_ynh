@@ -5,7 +5,8 @@ Target: /var/www/open-webui/backend/open_webui/main.py  (Open WebUI 0.11.3)
 Refuses to write unless the old block appears exactly once.
 Backup: /root/main.py.bak   Rollback: cp it back + systemctl restart open-webui
 
-STATUS (verified 2026-10-23): DO NOT USE. Two independent reasons.
+STATUS (re-verified 2026-12-06 against v0.13.5): DO NOT USE. Three
+independent reasons.
 1. Wrong file. This tree is NOT the running code. scripts/upgrade runs
    `venv/bin/pip install open-webui==X`, so the served code is the PyPI wheel
    in $install_dir/venv/lib/python3.11/site-packages/open_webui/, and
@@ -13,13 +14,18 @@ STATUS (verified 2026-10-23): DO NOT USE. Two independent reasons.
    GitHub tarball under $install_dir/backend/ is inert - ynh_setup_source only
    auto-applies `patches/<source_id>/*.patch` (i.e. patches/main/), and this
    file is not there either.
-2. Anchor is stale. v0.12.3 main.py:2303 reads
-   `if data is not None and 'id' in data and await is_valid_token(data, request.app.state.redis):`
-   so OLD no longer matches and this script aborts safely (untouched file).
+2. Anchor is stale. v0.13.5 main.py:2384 wraps the token check in an
+   is_valid_token/redis block that the OLD anchor below does not match, so
+   this script still aborts safely (untouched file).
+3. Upstream improved the helper this fix wanted: as of v0.13.5
+   `get_optional_verified_user_from_request` (utils/auth.py:606) also covers
+   `sk-` API keys and never raises (returns None for anonymous/invalid/
+   unverified callers), so the rebased patch in this directory no longer needs
+   the try/except wrapper this script writes.
 
 The web-search symptom was fixed for real in conf/nginx.conf by clearing the
 inherited ssowat access phase (commit b3d3c7575), which is version-independent.
-Upstream still has NOT fixed /api/config as of v0.12.3 - keep the nginx fix.
+Upstream still has NOT fixed /api/config as of v0.13.5 - keep the nginx fix.
 Kept here as the upstream-PR text only.
 """
 import shutil
