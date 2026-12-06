@@ -47,8 +47,9 @@ showWebSearchButton =
 ## Fix
 
 Delegate to the existing `get_optional_verified_user_from_request`
-(`utils/auth.py:555`) so `/api/config` honours the same channels as the rest of
-the API, degrading to anonymous rather than 401. See
+(`utils/auth.py:555` at the time of writing; `:606` in v0.13.5) so
+`/api/config` honours the same channels as the rest of the API, degrading to
+anonymous rather than 401. See
 `open-webui-api-config-optional-user.patch`.
 
 ## Tests
@@ -56,7 +57,11 @@ the API, degrading to anonymous rather than 401. See
 1. Anonymous `GET /api/config` → `features` has no `enable_web_search` (unchanged behaviour).
 2. Authenticated via the shared helper's non-Bearer channels (cookie, `request.state`)
    → `features.enable_web_search` present and equal to `web.search.enable`.
-3. Invalid Bearer still yields `401`, so no silent privilege change.
+3. Invalid Bearer: originally specified as "still yields `401`". As of v0.13.5
+   the helper never raises, so an invalid token now yields the public config
+   (`200`) instead — the same degradation the handler already applied to
+   deleted/deactivated accounts. No privilege change either way; noted here
+   because it is an intentional behaviour delta of the rebased patch.
 
 ## Notes
 
@@ -66,3 +71,14 @@ the API, degrading to anonymous rather than 401. See
   `utils/auth.py`.
 - Every other endpoint already works under that proxy, which is why the app is fully
   usable while web search is silently impossible.
+
+## Re-verified 2026-12-06 against v0.13.5
+
+Still unfixed upstream: `backend/open_webui/main.py:2384` re-implements session
+resolution inline (now with a redis-backed `is_valid_token` check). The bug is
+unchanged; the fix got smaller because `get_optional_verified_user_from_request`
+(`utils/auth.py:606`) now also covers `sk-` API keys and returns `None` instead
+of raising, so the patch drops the try/except and the three now-orphaned imports
+(`decode_token`, `get_http_authorization_cred`, `is_valid_token`).
+`open-webui-api-config-optional-user.patch` in this directory is the rebased,
+`git apply`-clean version (verified against the v0.13.5 tarball).
